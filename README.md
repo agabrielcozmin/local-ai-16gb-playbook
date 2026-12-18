@@ -20,7 +20,7 @@ Don't want to tune flags manually? Choose either option:
    python auto_setup.py --benchmark
    ```
 2. **Interactive Web Configurator (zero install — opens in any browser):**
-   Open [`web/configurator.html`](./web/configurator.html) in your browser (or publish it directly via GitHub Pages), pick your GPU/RAM/CPU from the dropdowns, and download your ready-to-run launcher with 1 click.
+   👉 **[Open the Live Web Configurator](https://agabrielcozmin.github.io/local-ai-16gb-playbook/web/configurator.html)** (or open [`web/configurator.html`](./web/configurator.html) locally), pick your GPU/RAM/CPU from the dropdowns, and download your ready-to-run launcher with 1 click.
 
 ---
 
@@ -136,6 +136,19 @@ For multi-agent coding workflows, keeping an 8 GB RAM prompt cache and structuri
 - [`scripts/llama-server.service`](./scripts/llama-server.service) — Clean `systemd` unit template
 - [`docs/benchmarks.md`](./docs/benchmarks.md) — Full measured benchmark tables (context scaling 11K→122K, CPU share sweep, MTP, Vision)
 - [`docs/multi-agent-kv-caching.md`](./docs/multi-agent-kv-caching.md) — How to achieve 90–99% KV cache hit rates in local multi-agent pipelines
+
+---
+
+## Inspiration, Credits & What Made This Possible
+
+This playbook was built through hands-on experimentation, standing on the shoulders of the open-source Local AI community:
+
+- **[llama.cpp](https://github.com/ggml-org/llama.cpp)** — the open-source inference engine behind every major leap here: **Sparse Flash Attention** (which made `Q8_0` KV match/beat `Q4_0` up to 122K context), **in-graph MoE GPU/CPU caching** (`--cpu-moe`, `--moe-cache-mib`, `--moe-cache-cpu-share`), **native MTP speculative decoding**, and CPU-side Vision (`--no-mmproj-offload`).
+- **[Unsloth](https://huggingface.co/unsloth)** — for the dynamic `UD-Q4_K_M` GGUF quantizations (`Qwen4-35B-A3B-GGUF`) and `mmproj-F16.gguf` that preserve coding accuracy while fitting hybrid GPU+CPU setups.
+- **Qwen Team** — for the MoE `35B-A3B` architecture (~3B active parameters per token + native MTP heads) that unlocked 50–68 tok/s coding performance on a single 16 GB card.
+- **[Ollama](https://ollama.com/)** — the starting point (`qwen3:14b` @ 29.5 tok/s) where we first validated multi-slot parallelism and KV prefix reuse before moving to `llama.cpp` for fine-grained MoE control.
+- **The "Builder + Strict Auditor" AI Workflow** — every single optimization in this repository was discovered by pairing a server-side coding agent (running live benchmarks & code changes) with a strict AI reviewer/architect (ChatGPT) that challenged assumptions, demanded real measurements, and rejected flags that didn't prove a real speed or stability gain.
+- **The Open-Source Local AI Community (`r/LocalLLaMA` & `llama.cpp` contributors)** — whose discussions and PRs inspired testing `kernel.numa_balancing=0`, `-ot per_layer_token_embd=CPU`, and sweeping `--moe-cache-cpu-share`.
 
 ---
 

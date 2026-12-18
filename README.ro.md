@@ -20,7 +20,7 @@ Nu trebuie să știi ce înseamnă niciun flag. Ai 2 variante plug-and-play:
    python auto_setup.py --benchmark
    ```
 2. **Configurator vizual în browser (fără instalare):**
-   Deschide [`web/configurator.html`](./web/configurator.html) direct cu dublu-click în browser (sau publică-l pe GitHub Pages), alege placa video + RAM-ul din listă și descarcă scriptul gata făcut cu 1 click.
+   👉 **[Deschide Configuratorul Live în Browser](https://agabrielcozmin.github.io/local-ai-16gb-playbook/web/configurator.html)** (sau deschide [`web/configurator.html`](./web/configurator.html) local), alege placa video + RAM-ul din listă și descarcă scriptul gata făcut cu 1 click.
 
 ---
 
@@ -124,3 +124,16 @@ llama-server \
 - [`scripts/llama-server.service`](./scripts/llama-server.service) — Template `systemd` pentru Linux
 - [`docs/benchmarks.md`](./docs/benchmarks.md) — Toate tabelele de benchmark măsurate live
 - [`docs/multi-agent-kv-caching.md`](./docs/multi-agent-kv-caching.md) — Arhitectura de KV Cache Reuse pentru agenți locali
+
+---
+
+## Inspirație, Credite & Ce m-a ajutat să ajung aici
+
+Acest proiect a apărut prin teste reale pas cu pas, inspirat și ajutat direct de ecosistemul open-source de Local AI:
+
+- **[llama.cpp](https://github.com/ggml-org/llama.cpp)** — motorul open-source care a făcut posibil saltul major: kernel-ul **Sparse Flash Attention** (care a făcut ca `Q8_0` KV să egaleze/bată `Q4_0` până la 122K context), **cache-ul dinamic MoE GPU/CPU** (`--cpu-moe`, `--moe-cache-mib`, `--moe-cache-cpu-share`), **speculative decoding MTP nativ** și Vision pe CPU (`--no-mmproj-offload`).
+- **[Unsloth](https://huggingface.co/unsloth)** — pentru quantizările dinamice `UD-Q4_K_M` (`Qwen4-35B-A3B-GGUF`) și `mmproj-F16.gguf`, care păstrează calitatea pe cod în timp ce permit rularea hibridă pe 16 GB VRAM.
+- **Echipa Qwen** — pentru arhitectura MoE `35B-A3B` (~3B parametri activi per token + capete MTP native), care a deblocat viteze de 50–68 tok/s pe o singură placă de 16 GB.
+- **[Ollama](https://ollama.com/)** — punctul de plecare (`qwen3:14b` @ 29,5 tok/s), unde am validat prima dată paralelizarea și reutilizarea KV cache-ului înainte de a trece la `llama.cpp` pentru control fin pe MoE.
+- **Metodologia de lucru „AI Executant + AI Auditor”** — fiecare optimizare din acest repo a fost obținută lucrând în tandem între un agent AI pe server (care rula benchmark-urile live) și un AI în rol de arhitect/auditor strict (ChatGPT), care a cerut mereu măsurători reale și a eliminat orice flag care nu aducea un câștig demonstrat.
+- **Comunitatea open-source Local AI (`r/LocalLLaMA` & contributorii `llama.cpp`)** — ale căror discuții și PR-uri au inspirat testarea `kernel.numa_balancing=0`, `-ot per_layer_token_embd=CPU` și optimizarea `--moe-cache-cpu-share`.
