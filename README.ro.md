@@ -127,13 +127,18 @@ llama-server \
 
 ---
 
-## Inspirație, Credite & Ce m-a ajutat să ajung aici
+## Inspirație, Credite & Referințe Exacte
 
-Acest proiect a apărut prin teste reale pas cu pas, inspirat și ajutat direct de ecosistemul open-source de Local AI:
+Acest proiect a fost construit prin benchmark-uri live pas cu pas, inspirat și ajutat direct de următoarele PR-uri, repo-uri și proiecte open-source:
 
-- **[llama.cpp](https://github.com/ggml-org/llama.cpp)** — motorul open-source care a făcut posibil saltul major: kernel-ul **Sparse Flash Attention** (care a făcut ca `Q8_0` KV să egaleze/bată `Q4_0` până la 122K context), **cache-ul dinamic MoE GPU/CPU** (`--cpu-moe`, `--moe-cache-mib`, `--moe-cache-cpu-share`), **speculative decoding MTP nativ** și Vision pe CPU (`--no-mmproj-offload`).
-- **[Unsloth](https://huggingface.co/unsloth)** — pentru quantizările dinamice `UD-Q4_K_M` (`Qwen4-35B-A3B-GGUF`) și `mmproj-F16.gguf`, care păstrează calitatea pe cod în timp ce permit rularea hibridă pe 16 GB VRAM.
-- **Echipa Qwen** — pentru arhitectura MoE `35B-A3B` (~3B parametri activi per token + capete MTP native), care a deblocat viteze de 50–68 tok/s pe o singură placă de 16 GB.
+- **[llama.cpp (`ggml-org/llama.cpp`)](https://github.com/ggml-org/llama.cpp)** *(testat pe build `b13385`+, CUDA 12.8)*:
+  - **[PR #33682](https://github.com/ggml-org/llama.cpp/pull/33682)** — kernel-ul Sparse Flash Attention (motivul pentru care `Q8_0` KV cache a egalat sau bătut `Q4_0` până la 122K context fără pierdere de calitate).
+  - **[PR #33963](https://github.com/ggml-org/llama.cpp/pull/33963)**, **PR #33695** și **[Discussion #33910](https://github.com/ggml-org/llama.cpp/discussions/33910)** — cache-ul dinamic MoE GPU/CPU (`--cpu-moe`, `--moe-cache-mib`, `--moe-cache-cpu-share`), speculative decoding MTP și discuțiile de tuning pentru Qwen4.
+- **Proiecte din comunitate pentru accelerare & benchmark Qwen4:**
+  - **[daragoncosme-rgb/qwen4-llamacpp-accel](https://github.com/daragoncosme-rgb/qwen4-llamacpp-accel)** — tehnici și idei de accelerare Qwen4 pe `llama.cpp`.
+  - **[ibockowsky/qwen4-llama-bench](https://github.com/ibockowsky/qwen4-llama-bench)** — metodologie de benchmark și teste de referință pentru Qwen4 pe `llama.cpp`.
+- **[Unsloth (`unsloth/Qwen4-35B-A3B-GGUF`)](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF)** & **[Ghidul Unsloth MTP](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/MTP/README.md)** — quantizările dinamice `UD-Q4_K_M`, proiectorul Vision `mmproj-F16.gguf` și documentația MTP / DFlash2.
+- **Echipa Qwen** — arhitectura MoE `Qwen4-35B-A3B` (~3B parametri activi/token + capete MTP native), care a deblocat 50–68 tok/s pe cod pe o singură placă de 16 GB VRAM.
 - **[Ollama](https://ollama.com/)** — punctul de plecare (`qwen3:14b` @ 29,5 tok/s), unde am validat prima dată paralelizarea și reutilizarea KV cache-ului înainte de a trece la `llama.cpp` pentru control fin pe MoE.
-- **Metodologia de lucru „AI Executant + AI Auditor”** — fiecare optimizare din acest repo a fost obținută lucrând în tandem între un agent AI pe server (care rula benchmark-urile live) și un AI în rol de arhitect/auditor strict (ChatGPT), care a cerut mereu măsurători reale și a eliminat orice flag care nu aducea un câștig demonstrat.
-- **Comunitatea open-source Local AI (`r/LocalLLaMA` & contributorii `llama.cpp`)** — ale căror discuții și PR-uri au inspirat testarea `kernel.numa_balancing=0`, `-ot per_layer_token_embd=CPU` și optimizarea `--moe-cache-cpu-share`.
+- **Metodologia „AI Executant + AI Auditor”** — fiecare optimizare din acest repo a fost validată lucrând în tandem între un agent AI pe server (care rula benchmark-urile live) și un AI în rol de arhitect/auditor strict (ChatGPT), care a cerut mereu măsurători reale și a eliminat orice flag fără câștig demonstrat.
+- **[r/LocalLLaMA](https://www.reddit.com/r/LocalLLaMA/)** — discuțiile din comunitate care au inspirat testarea `kernel.numa_balancing=0`, `-ot per_layer_token_embd=CPU` și sweep-ul pe `--moe-cache-cpu-share`.

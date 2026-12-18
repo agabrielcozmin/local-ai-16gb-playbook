@@ -139,16 +139,21 @@ For multi-agent coding workflows, keeping an 8 GB RAM prompt cache and structuri
 
 ---
 
-## Inspiration, Credits & What Made This Possible
+## Inspiration, Credits & Exact References
 
-This playbook was built through hands-on experimentation, standing on the shoulders of the open-source Local AI community:
+This playbook was built through hands-on live benchmarking, standing on the shoulders of specific PRs, discussions, and open-source projects that made every major speed jump possible:
 
-- **[llama.cpp](https://github.com/ggml-org/llama.cpp)** — the open-source inference engine behind every major leap here: **Sparse Flash Attention** (which made `Q8_0` KV match/beat `Q4_0` up to 122K context), **in-graph MoE GPU/CPU caching** (`--cpu-moe`, `--moe-cache-mib`, `--moe-cache-cpu-share`), **native MTP speculative decoding**, and CPU-side Vision (`--no-mmproj-offload`).
-- **[Unsloth](https://huggingface.co/unsloth)** — for the dynamic `UD-Q4_K_M` GGUF quantizations (`Qwen4-35B-A3B-GGUF`) and `mmproj-F16.gguf` that preserve coding accuracy while fitting hybrid GPU+CPU setups.
-- **Qwen Team** — for the MoE `35B-A3B` architecture (~3B active parameters per token + native MTP heads) that unlocked 50–68 tok/s coding performance on a single 16 GB card.
-- **[Ollama](https://ollama.com/)** — the starting point (`qwen3:14b` @ 29.5 tok/s) where we first validated multi-slot parallelism and KV prefix reuse before moving to `llama.cpp` for fine-grained MoE control.
-- **The "Builder + Strict Auditor" AI Workflow** — every single optimization in this repository was discovered by pairing a server-side coding agent (running live benchmarks & code changes) with a strict AI reviewer/architect (ChatGPT) that challenged assumptions, demanded real measurements, and rejected flags that didn't prove a real speed or stability gain.
-- **The Open-Source Local AI Community (`r/LocalLLaMA` & `llama.cpp` contributors)** — whose discussions and PRs inspired testing `kernel.numa_balancing=0`, `-ot per_layer_token_embd=CPU`, and sweeping `--moe-cache-cpu-share`.
+- **[llama.cpp (`ggml-org/llama.cpp`)](https://github.com/ggml-org/llama.cpp)** *(benchmarked on build `b13385`+, CUDA 12.8)*:
+  - **[PR #33682](https://github.com/ggml-org/llama.cpp/pull/33682)** — Sparse Flash Attention kernel (the reason `Q8_0` KV cache matched or outperformed `Q4_0` all the way to 122K context without quality loss).
+  - **[PR #33963](https://github.com/ggml-org/llama.cpp/pull/33963)**, **PR #33695**, and **[Discussion #33910](https://github.com/ggml-org/llama.cpp/discussions/33910)** — in-graph MoE GPU/CPU caching (`--cpu-moe`, `--moe-cache-mib`, `--moe-cache-cpu-share`), MTP speculative decoding, and Qwen4 performance discussions.
+- **Community Acceleration & Benchmark Projects:**
+  - **[daragoncosme-rgb/qwen4-llamacpp-accel](https://github.com/daragoncosme-rgb/qwen4-llamacpp-accel)** — Qwen4 `llama.cpp` acceleration techniques & tuning ideas.
+  - **[ibockowsky/qwen4-llama-bench](https://github.com/ibockowsky/qwen4-llama-bench)** — Qwen4 `llama.cpp` benchmarking methodology and reference runs.
+- **[Unsloth (`unsloth/Qwen4-35B-A3B-GGUF`)](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF)** & **[Unsloth MTP Guide](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/MTP/README.md)** — dynamic `UD-Q4_K_M` GGUF quantizations, `mmproj-F16.gguf` Vision projector, and MTP / DFlash2 documentation.
+- **Qwen Team** — the `Qwen4-35B-A3B` MoE architecture (~3B active parameters/token + native MTP heads) that unlocked 50–68 tok/s coding performance on a single 16 GB GPU.
+- **[Ollama](https://ollama.com/)** — the starting point (`qwen3:14b` @ 29.5 tok/s) where multi-slot parallelism and KV prefix reuse were first validated before moving to `llama.cpp` for fine-grained MoE control.
+- **The "Builder + Strict Auditor" AI Workflow** — every optimization in this repo was validated by pairing a server-side coding agent (running live benchmarks) with a strict AI reviewer/architect (ChatGPT) that demanded real measurements and rejected any flag that didn't prove a real speed or stability gain.
+- **[r/LocalLLaMA](https://www.reddit.com/r/LocalLLaMA/)** — community insights that inspired testing `kernel.numa_balancing=0`, `-ot per_layer_token_embd=CPU`, and sweeping `--moe-cache-cpu-share`.
 
 ---
 
