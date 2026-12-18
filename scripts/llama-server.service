@@ -1,0 +1,30 @@
+# Example systemd unit for running llama-server continuously on Linux
+# Install:
+#   sudo cp llama-server.service /etc/systemd/system/qwen4-llama.service
+#   sudo sysctl -w kernel.numa_balancing=0
+#   echo "kernel.numa_balancing=0" | sudo tee /etc/sysctl.d/99-llama-numa.conf
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now qwen4-llama
+
+[Unit]
+Description=Local AI Inference Server (Qwen4-35B-A3B via llama.cpp)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_LINUX_USER
+WorkingDirectory=/opt/llama-cpp
+Environment="LLAMA_DIR=/opt/llama-cpp"
+Environment="MODEL_PATH=/models/qwen4-35b-a3b/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf"
+Environment="MMPROJ_PATH=/models/qwen4-35b-a3b/mmproj-F16.gguf"
+Environment="MOE_CACHE_MIB=9000"
+Environment="MOE_CACHE_CPU_SHARE=0.35"
+Environment="THREADS=20"
+ExecStart=/opt/llama-cpp/run-qwen4-16gb.sh
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

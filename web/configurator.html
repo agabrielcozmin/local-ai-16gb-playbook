@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local AI Speed Configurator — Qwen4-35B-A3B (12–24GB VRAM)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121826;
+      --border: #1f293d;
+      --text: #e6edf7;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --code-bg: #070a10;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.75rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+    .lang-toggle {
+      display: inline-flex;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .lang-toggle button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .lang-toggle button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      background: var(--code-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat {
+      background: rgba(59, 130, 246, 0.07);
+      border: 1px solid rgba(59, 130, 246, 0.22);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat.ok {
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.25);
+    }
+    .stat.warn {
+      background: rgba(245, 158, 11, 0.08);
+      border-color: rgba(245, 158, 11, 0.28);
+    }
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .stat-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 0.87rem;
+      line-height: 1.5;
+      margin: 10px 0 14px;
+      color: #dbeafe;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn.secondary:hover { border-color: var(--accent); }
+    .steps ol {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+    .steps li {
+      margin-bottom: 10px;
+    }
+    .note-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.09);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+    code.inline {
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      font-size: 0.86em;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1 id="t-title">Configurator Viteză AI Local</h1>
+        <p class="subtitle" id="t-sub">Alege hardware-ul tău și primești instant scriptul optimizat pentru Qwen4-35B-A3B (fără cunoștințe tehnice).</p>
+      </div>
+      <div class="lang-toggle">
+        <button id="btn-ro" class="active" onclick="setLang('ro')">RO</button>
+        <button id="btn-en" onclick="setLang('en')">EN</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label id="l-vram">Placă video (VRAM)</label>
+          <select id="vram" onchange="update()">
+            <option value="24">24 GB+ (RTX 3090 / 4090 / A5000)</option>
+            <option value="16" selected>16 GB (RTX A4000 / 4060 Ti / 4070 Ti Super)</option>
+            <option value="12">12 GB (RTX 3060 / 4070)</option>
+            <option value="8">8 GB (RTX 3070 / 4060 — necesită ≥32 GB RAM)</option>
+          </select>
+        </div>
+        <div>
+          <label id="l-ram">Memorie RAM</label>
+          <select id="ram" onchange="update()">
+            <option value="64">64 GB+</option>
+            <option value="48" selected>48–54 GB</option>
+            <option value="32">32 GB</option>
+            <option value="16">16 GB</option>
+          </select>
+        </div>
+        <div>
+          <label id="l-cpu">Procesor &amp; Nuclee fizice</label>
+          <select id="cpu" onchange="update()">
+            <option value="dual28" selected>Dual CPU / NUMA (24–28+ nuclee)</option>
+            <option value="single16">Single CPU (12–16 nuclee)</option>
+            <option value="single8">Single CPU (6–8 nuclee)</option>
+          </select>
+        </div>
+        <div>
+          <label id="l-os">Sistem de operare</label>
+          <select id="os" onchange="update()">
+            <option value="linux" selected>Linux (Ubuntu / Debian)</option>
+            <option value="windows">Windows 10 / 11</option>
+          </select>
+        </div>
+        <div>
+          <label id="l-vision">Vision (analiză imagini / screenshots)</label>
+          <select id="vision" onchange="update()">
+            <option value="on" selected>Activat (0 MB VRAM extra pe CPU)</option>
+            <option value="off">Dezactivat (doar text &amp; cod)</option>
+          </select>
+        </div>
+        <div>
+          <label id="l-ctx">Context maxim</label>
+          <select id="ctx" onchange="update()">
+            <option value="131072" selected>128K (131.072 tokeni)</option>
+            <option value="65536">64K (65.536 tokeni)</option>
+            <option value="32768">32K (32.768 tokeni)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="warn-box" class="note-box"></div>
+
+      <div class="stats">
+        <div class="stat ok">
+          <div class="stat-label" id="sl-speed">Viteză estimată (cod)</div>
+          <div class="stat-val" id="sv-speed">49–68 tok/s</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label" id="sl-moe">Cache MoE pe GPU</div>
+          <div class="stat-val" id="sv-moe">9000 MiB</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label" id="sl-kv">KV Cache &amp; MTP</div>
+          <div class="stat-val" id="sv-kv">q8_0 · MTP×3</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label" id="sl-vram">VRAM estimat</div>
+          <div class="stat-val" id="sv-vram">~15.3 GB</div>
+        </div>
+      </div>
+
+      <label id="l-cmd">Comanda ta gata de rulat</label>
+      <pre id="cmd-out"></pre>
+      <div class="actions">
+        <button class="btn" id="btn-copy" onclick="copyCmd()">Copiază comanda</button>
+        <button class="btn secondary" id="btn-dl" onclick="downloadScript()">Descarcă scriptul (.sh / .bat)</button>
+      </div>
+    </div>
+
+    <div class="card steps">
+      <h2 id="t-steps" style="margin-top:0; font-size:1.15rem;">Cum pornești în 3 pași simpli (pentru începători)</h2>
+      <ol id="steps-list"></ol>
+    </div>
+  </div>
+
+  <script>
+    let lang = 'ro';
+    const i18n = {
+      ro: {
+        title: 'Configurator Viteză AI Local',
+        sub: 'Alege hardware-ul tău și primești instant scriptul optimizat pentru Qwen4-35B-A3B (fără cunoștințe tehnice).',
+        vram: 'Placă video (VRAM)', ram: 'Memorie RAM', cpu: 'Procesor & Nuclee fizice',
+        os: 'Sistem de operare', vision: 'Vision (analiză imagini / screenshots)', ctx: 'Context maxim',
+        speed: 'Viteză estimată (cod)', moe: 'Cache MoE pe GPU', kv: 'KV Cache & MTP', vramEst: 'VRAM estimat',
+        cmd: 'Comanda ta gata de rulat', copy: 'Copiază comanda', copied: 'Copiat!',
+        dl: 'Descarcă scriptul', stepsTitle: 'Cum pornești în 3 pași simpli (pentru începători)',
+        warnLowRam: 'Atenție: Qwen4-35B-A3B (UD-Q4_K_M) are ~32.8 GB. Cu doar 16 GB RAM sistemul va face swap lent. Recomandăm ≥32 GB RAM sau un model mai mic (Qwen3-14B Q4_K_M).',
+        warn12g128k: 'Notă pentru 12 GB VRAM + 128K: am trecut automat KV Cache pe q4_0 ca să încapă fără OOM.',
+        steps: [
+          '<strong>Descarcă llama.cpp (versiunea CUDA):</strong> de pe <a href="https://github.com/ggml-org/llama.cpp/releases" target="_blank" style="color:#60a5fa">GitHub Releases llama.cpp</a> și dezarhivează-l (ex. în <code class="inline">/opt/llama-cpp</code> sau <code class="inline">C:\\llama-cpp</code>).',
+          '<strong>Descarcă modelul Qwen4-35B-A3B (UD-Q4_K_M):</strong> rulează o singură dată <code class="inline">pip install -U huggingface_hub &amp;&amp; huggingface-cli download unsloth/Qwen4-35B-A3B-GGUF --include "*UD-Q4_K_M*" "mmproj-F16.gguf" --local-dir ./models/qwen4-35b-a3b</code>.',
+          '<strong>Pornește scriptul generat mai sus</strong> și deschide browser-ul la <code class="inline">http://127.0.0.1:11435</code> — ai interfață de chat + API compatibil OpenAI direct local, 100% privat!'
+        ]
+      },
+      en: {
+        title: 'Local AI Speed Configurator',
+        sub: 'Select your hardware and get a ready-to-run optimized Qwen4-35B-A3B launcher (no deep technical knowledge required).',
+        vram: 'GPU (VRAM)', ram: 'System RAM', cpu: 'CPU & Physical Cores',
+        os: 'Operating System', vision: 'Vision (image / screenshot analysis)', ctx: 'Max Context Length',
+        speed: 'Estimated Speed (code)', moe: 'MoE GPU Cache', kv: 'KV Cache & MTP', vramEst: 'Estimated VRAM',
+        cmd: 'Your ready-to-run command', copy: 'Copy Command', copied: 'Copied!',
+        dl: 'Download Script', stepsTitle: 'Start in 3 Simple Steps (Beginner Guide)',
+        warnLowRam: 'Warning: Qwen4-35B-A3B (UD-Q4_K_M) is ~32.8 GB. With only 16 GB RAM the OS will swap heavily. Use >=32 GB RAM or start with Qwen3-14B Q4_K_M.',
+        warn12g128k: 'Note for 12 GB VRAM + 128K context: KV cache was automatically switched to q4_0 to prevent OOM.',
+        steps: [
+          '<strong>Download llama.cpp (CUDA build):</strong> from <a href="https://github.com/ggml-org/llama.cpp/releases" target="_blank" style="color:#60a5fa">llama.cpp GitHub Releases</a> and extract it (e.g., <code class="inline">/opt/llama-cpp</code> or <code class="inline">C:\\llama-cpp</code>).',
+          '<strong>Download Qwen4-35B-A3B (UD-Q4_K_M):</strong> run once: <code class="inline">pip install -U huggingface_hub &amp;&amp; huggingface-cli download unsloth/Qwen4-35B-A3B-GGUF --include "*UD-Q4_K_M*" "mmproj-F16.gguf" --local-dir ./models/qwen4-35b-a3b</code>.',
+          '<strong>Run the generated script above</strong> and open <code class="inline">http://127.0.0.1:11435</code> in your browser — you immediately get a private local chat UI + OpenAI-compatible API!'
+        ]
+      }
+    };
+
+    function setLang(l) {
+      lang = l;
+      document.getElementById('btn-ro').classList.toggle('active', l === 'ro');
+      document.getElementById('btn-en').classList.toggle('active', l === 'en');
+      const t = i18n[l];
+      document.getElementById('t-title').textContent = t.title;
+      document.getElementById('t-sub').textContent = t.sub;
+      document.getElementById('l-vram').textContent = t.vram;
+      document.getElementById('l-ram').textContent = t.ram;
+      document.getElementById('l-cpu').textContent = t.cpu;
+      document.getElementById('l-os').textContent = t.os;
+      document.getElementById('l-vision').textContent = t.vision;
+      document.getElementById('l-ctx').textContent = t.ctx;
+      document.getElementById('sl-speed').textContent = t.speed;
+      document.getElementById('sl-moe').textContent = t.moe;
+      document.getElementById('sl-kv').textContent = t.kv;
+      document.getElementById('sl-vram').textContent = t.vramEst;
+      document.getElementById('l-cmd').textContent = t.cmd;
+      document.getElementById('btn-copy').textContent = t.copy;
+      document.getElementById('t-steps').textContent = t.stepsTitle;
+      document.getElementById('steps-list').innerHTML = t.steps.map(s => `<li>${s}</li>`).join('');
+      update();
+    }
+
+    function compute() {
+      const vram = parseInt(document.getElementById('vram').value, 10);
+      const ram = parseInt(document.getElementById('ram').value, 10);
+      const cpu = document.getElementById('cpu').value;
+      const os = document.getElementById('os').value;
+      const vision = document.getElementById('vision').value === 'on';
+      let ctx = parseInt(document.getElementById('ctx').value, 10);
+
+      let moeCache = 9000, cpuShare = 0.35, kv = 'q8_0', speed = '49–68 tok/s', vramEst = '~15.3 GB', visionOffload = false;
+      let warnings = [];
+
+      if (vram >= 24) {
+        moeCache = 16500; cpuShare = 0.35; kv = 'q8_0'; speed = '60–85+ tok/s'; vramEst = '~22.1 GB'; visionOffload = true;
+      } else if (vram >= 16) {
+        moeCache = 9000; cpuShare = 0.35; kv = 'q8_0'; speed = '49–68 tok/s'; vramEst = '~15.3 GB';
+      } else if (vram >= 12) {
+        moeCache = 5500; cpuShare = 0.40; speed = '32–48 tok/s'; vramEst = '~11.4 GB';
+        if (ctx >= 131072) { kv = 'q4_0'; warnings.push(i18n[lang].warn12g128k); }
+      } else {
+        moeCache = 2600; cpuShare = 0.50; kv = 'q4_0'; speed = '18–30 tok/s'; vramEst = '~7.5 GB';
+        if (ctx > 32768) ctx = 32768;
+      }
+
+      if (ram < 32) warnings.push(i18n[lang].warnLowRam);
+
+      const threads = cpu === 'dual28' ? 20 : (cpu === 'single16' ? 12 : 6);
+      const numa = cpu === 'dual28' && os === 'linux';
+      const cacheRam = ram >= 48 ? 8192 : (ram >= 32 ? 4096 : 2048);
+
+      const bin = os === 'windows' ? 'llama-server.exe' : '/opt/llama-cpp/llama-server';
+      const model = os === 'windows'
+        ? 'C:\\models\\qwen4-35b-a3b\\UD-Q4_K_M\\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf'
+        : './models/qwen4-35b-a3b/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf';
+      const mmproj = os === 'windows'
+        ? 'C:\\models\\qwen4-35b-a3b\\mmproj-F16.gguf'
+        : './models/qwen4-35b-a3b/mmproj-F16.gguf';
+
+      const sep = os === 'windows' ? ' ^\n  ' : ' \\\n  ';
+      let parts = [
+        `${bin}`,
+        `-m "${model}"`,
+        `--alias qwen4-35b-a3b`,
+        `--host 127.0.0.1 --port 11435`,
+        `--jinja`,
+        ...(numa ? [`--numa distribute`] : []),
+        `-ngl 99 --cpu-moe`,
+        `--moe-cache-mib ${moeCache} --moe-cache-cpu-share ${cpuShare}`,
+        `-ot "per_layer_token_embd=CPU"`,
+        `--load-mode none --lazy-mode on`,
+        `-c ${ctx} -np 1 -b 2048 -ub 1024`,
+        `-ctk ${kv} -ctv ${kv} -fa on`,
+        `-t ${threads} --cache-ram ${cacheRam}`,
+        `--spec-type draft-mtp --spec-draft-n-max 3`
+      ];
+      if (vision) {
+        parts.push(visionOffload ? `--mmproj "${mmproj}"` : `--mmproj "${mmproj}" --no-mmproj-offload`);
+      }
+
+      const pre = numa ? '# Run once on Linux Dual-CPU for max speed:\n# sudo sysctl -w kernel.numa_balancing=0\n\n' : '';
+      const cmd = pre + parts.join(sep);
+
+      return { cmd, moeCache, kv, speed, vramEst, warnings, os };
+    }
+
+    function update() {
+      const r = compute();
+      document.getElementById('sv-speed').textContent = r.speed;
+      document.getElementById('sv-moe').textContent = `${r.moeCache} MiB`;
+      document.getElementById('sv-kv').textContent = `${r.kv} · MTP×3`;
+      document.getElementById('sv-vram').textContent = r.vramEst;
+      document.getElementById('cmd-out').textContent = r.cmd;
+      document.getElementById('btn-dl').textContent = `${i18n[lang].dl} (${r.os === 'windows' ? '.bat' : '.sh'})`;
+      const wb = document.getElementById('warn-box');
+      if (r.warnings.length) {
+        wb.style.display = 'block';
+        wb.innerHTML = r.warnings.join('<br/>');
+      } else {
+        wb.style.display = 'none';
+      }
+    }
+
+    function copyCmd() {
+      navigator.clipboard.writeText(document.getElementById('cmd-out').textContent);
+      const b = document.getElementById('btn-copy');
+      b.textContent = i18n[lang].copied;
+      setTimeout(() => b.textContent = i18n[lang].copy, 1800);
+    }
+
+    function downloadScript() {
+      const r = compute();
+      const isWin = r.os === 'windows';
+      const content = isWin
+        ? `@echo off\r\n${r.cmd.replace(/\n/g, '\r\n')}\r\npause\r\n`
+        : `#!/usr/bin/env bash\nset -euo pipefail\n\n${r.cmd}\n`;
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = isWin ? 'start_local_ai.bat' : 'start_local_ai.sh';
+      a.click();
+    }
+
+    setLang('ro');
+  </script>
+</body>
+</html>
