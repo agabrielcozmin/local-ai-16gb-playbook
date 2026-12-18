@@ -75,3 +75,31 @@ Real autonomous full-stack build (Backend + Frontend + QA Bug-Fixer loop):
   - Frontend Designer: **69.9%**
   - QA Bug-Fixer (3 passes): **90% – 93%**
 - **Hardware stability (201 samples @ 5s):** VRAM peak **15,365 MiB** (612 MiB free), GPU utilization **98%**, **0 OOM**.
+
+---
+
+## 6. v2 Parity Comparison: `llama.cpp` vs `RustingStrata v1.8.6` (Identical SHA-256 Prompts)
+
+Same hardware (`RTX A4000 16 GB` + `Dual Xeon E5-2680 v4`, `54 GB RAM`), same model (`Qwen4-35B-A3B UD-Q4_K_M` + `mmproj-F16.gguf`), same context (`128K`), `Q8` KV, `MTP=3`, `20 threads`, `8192 MiB` RAM cache:
+
+| Context Tier (Real Tokens) | Prefill `llama.cpp` | Prefill `RustingStrata v1.8.6` | Prefill Gain | Decode `llama.cpp` | Decode `RustingStrata v1.8.6` | Decode Gain | TTFT (`llama.cpp` → `Strata`) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **8K** (8,162) | 547.7 tok/s | **1,393.5 tok/s** | **2.54× (+154%)** | 45.1 tok/s | **73.6 tok/s** | **+63%** | 14.9 s → **5.9 s** |
+| **32K** (33,521) | 558.6 tok/s | **1,248.8 tok/s** | **2.24× (+124%)** | 48.3 tok/s | **80.8 tok/s** | **+67%** | 60.0 s → **26.8 s** |
+| **64K** (66,840) | 555.0 tok/s | **1,111.9 tok/s** | **2.00× (+100%)** | 47.3 tok/s | **76.8 tok/s** | **+62%** | 121.7 s → **60.3 s** |
+| **120K** (123,651) | 544.4 tok/s | **976.4 tok/s** | **1.79× (+79%)** | 47.6 tok/s | **79.2 tok/s** | **+66%** | 228.8 s → **127.0 s** |
+
+### Concurrency Stress Test (`RustingStrata v1.8.6`, `slots=1`, `MTP=3`, ~1,590 prompt tok → 160 output tok, 3 reps = 21 requests)
+
+| Metric (Median of 3 reps) | 1 Request | 2 Concurrent | 4 Concurrent |
+|---|---:|---:|---:|
+| Decode / active slot (`MTP=3`) | **79.75 tok/s** | **84.69 tok/s** | **83.94 tok/s** (peak **91.4 tok/s**) |
+| Server-side prefill | 733 tok/s | 738 tok/s | 734 tok/s |
+| GPU Expert Hit Rate | 97.7% | 97.6% | 96.7% |
+| Peak VRAM (idle = 15,615 MiB) | 15,615 MiB | 15,615 MiB | 15,615 MiB |
+| Peak GPU Temp / Power | 64°C / 137.4 W | 79°C / 139.8 W | 83°C / 137.7 W |
+| HTTP / Timeout / CUDA / OOM Errors | **0** (3/3) | **0** (6/6) | **0** (12/12) |
+
+- **VRAM Breakdown (`--ctx 131072 --kv q8`):** `5,662 MiB` weights/KV/prefill (`1,360 MiB` KV cache) + `9,295 MiB` GPU MoE expert cache (`4,941 / 10,496` experts in VRAM) + `~761 MiB` free headroom.
+- **Note on `--parallel`:** Setting `--parallel > 1` in RustingStrata v1.8.6 automatically disables MTP (`--mtp 3`) and dynamic arena, so `slots=1` + `MTP=3` remains optimal for peak single-slot coding speed.
+- **Real Full-Stack Build + Multi-Page Visual QA (4/4 pages PASS, 0 Bug-Fixer cycles, 0 OOM):** completed in **8.65 minutes**.

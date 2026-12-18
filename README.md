@@ -1,6 +1,8 @@
-# Running Qwen4-35B-A3B (128K Context + Vision) at 50–68 tok/s on a Single 16 GB GPU
+# Running Qwen4-35B-A3B (128K Context + Vision) at 73–91 tok/s on a Single 16 GB GPU
 
-A real-world, benchmark-backed optimization playbook showing how to run a **35B Mixture-of-Experts (MoE) model (`Qwen4-35B-A3B`, 32.8 GB `UD-Q4_K_M`)** with **128K context**, **Vision (`mmproj-F16`)**, and **native MTP speculative decoding** at **49–68 tok/s** on a single **16 GB VRAM GPU (NVIDIA RTX A4000)** paired with a Dual-CPU server — with **0 OOMs**.
+A real-world, benchmark-backed optimization playbook showing how to run a **35B Mixture-of-Experts (MoE) model (`Qwen4-35B-A3B`, 32.8 GB `UD-Q4_K_M`)** with **128K context**, **Vision (`mmproj-F16`)**, and **native MTP speculative decoding** on a single **16 GB VRAM GPU (NVIDIA RTX A4000)** paired with a Dual-CPU server — with **0 OOMs**.
+
+> **v2 Update (`RustingStrata v1.8.6` Parity Benchmarks):** Following community feedback on `r/LocalLLM` (thanks to `u/Status_Bed_3394` & `u/Objective_Pepper_217`!), we ran strict SHA-256 prompt-parity benchmarks comparing our tuned `llama.cpp` baseline against **`RustingStrata v1.8.6`** on the exact same 16 GB RTX A4000. **Result: 1.79×–2.54× faster prefill (up to 1,393.5 tok/s) and +62–67% faster decode (73.6–84.7 tok/s, peak 91.4 tok/s)!**
 
 > **Prefer Romanian?** Read the full Romanian guide in [README.ro.md](./README.ro.md).
 
@@ -24,21 +26,24 @@ Don't want to tune flags manually? Choose either option:
 
 ---
 
-## The Jump: Where We Started vs. Where We Landed
+## The Jump: Ollama → `llama.cpp` → `RustingStrata v1.8.6`
 
 We started with a simple question: *"Is 29.5 tok/s on Qwen3 14B good for local AI?"*
-After systematic live benchmarking (and discarding optimizations that didn't measure well), here is the real before/after on the **exact same hardware**:
+Here is the verified 3-stage progression on the **exact same 16 GB RTX A4000 + Dual Xeon server**:
 
-| Metric | Baseline (Ollama) | Optimized (`llama.cpp` CUDA) | Improvement |
+| Metric | Stage 1: Ollama (`qwen3:14b`) | Stage 2: Tuned `llama.cpp` (`Qwen4-35B-A3B`) | Stage 3: **`RustingStrata v1.8.6`** (`Qwen4-35B-A3B`) |
 |---|---|---|---|
-| **Model** | `qwen3:14b` (`Q4_K_M`, 9.3 GB) | `Qwen4-35B-A3B` (`UD-Q4_K_M`, 32.8 GB, 3B active) | 35B MoE vs 14B dense |
-| **Decode speed (code)** | 29.5 tok/s | **48.9–57.0 tok/s** (up to **68.7 tok/s** hot cache) | **1.9× – 2.3× faster** |
-| **Context length** | 16K – 24K | **128K (131,072)**, stress-tested live to **122K** | **~5× context** |
-| **Long-context prefill** | ~45–82 tok/s | **537.5 tok/s** at 122K (Sparse FA + Q8_0 KV) | **~6× – 11× faster** |
-| **Context degradation** | Drops sharply past 24K | **-5.6% total drop** from 91.7K (51.8 t/s) to 121.9K (48.9 t/s) | Flat scaling |
-| **Multimodal (Vision)** | None | **`mmproj-F16` on CPU (`--no-mmproj-offload`)**, **0 MB extra VRAM** | Full Vision QA |
-| **Speculative decoding** | None | **Native MTP** (`--spec-type draft-mtp --spec-draft-n-max 3`) | **73–83% acceptance** on code |
-| **Peak VRAM** | ~13.0 GB / 16 GB | **15.37 GB / 16 GB** (stable, 0 OOM) | Safe headroom |
+| **Decode speed (code)** | 29.5 tok/s | 45.1–57.0 tok/s (hot peak 68.7) | **73.6–84.7 tok/s** (**peak 91.4 tok/s**) |
+| **Prefill @ 8K** | ~45–82 tok/s | 547.7 tok/s (TTFT 14.9 s) | **1,393.5 tok/s** (TTFT **5.9 s** · **2.54×**) |
+| **Prefill @ 32K** | — | 558.6 tok/s (TTFT 60.0 s) | **1,248.8 tok/s** (TTFT **26.8 s** · **2.24×**) |
+| **Prefill @ 64K** | — | 555.0 tok/s (TTFT 121.7 s) | **1,111.9 tok/s** (TTFT **60.3 s** · **2.00×**) |
+| **Prefill @ 120K** | — | 544.4 tok/s (TTFT 228.8 s) | **976.4 tok/s** (TTFT **127.0 s** · **1.79×**) |
+| **Context & KV** | 16K–24K | 128K (`q8_0`, Sparse FA) | **128K (`q8`, MTP=3)** |
+| **Multimodal (Vision)** | None | `mmproj-F16` on CPU (0 MB VRAM) | **`mmproj-F16` verified PASS** |
+| **Peak VRAM** | ~13.0 GB / 16 GB | 15.37 GB / 16 GB (0 OOM) | **15.61 GB / 16 GB** (94–97.7% expert hit, 0 OOM) |
+
+> **Full-stack real build impact:** A complete autonomous full-stack build + multi-page Visual QA (4/4 pages PASS, 0 Bug-Fixer cycles, 0 OOM) finished in **8.65 minutes** on `RustingStrata v1.8.6`.
+> **Launcher script:** [`scripts/run-qwen4-strata-16gb.sh`](./scripts/run-qwen4-strata-16gb.sh) *(Note: under `systemd`, set `STRATA_NVRTC` to your `libnvrtc.so` path if needed. Also note that `--parallel > 1` automatically disables MTP in RustingStrata v1.8.6 — keep `slots=1` for peak single-stream MTP speed.)*
 
 ---
 
@@ -153,6 +158,7 @@ This playbook was built through hands-on live benchmarking, standing on the shou
 - **Qwen Team** — the `Qwen4-35B-A3B` MoE architecture (~3B active parameters/token + native MTP heads) that unlocked 50–68 tok/s coding performance on a single 16 GB GPU.
 - **[Ollama](https://ollama.com/)** — the starting point (`qwen3:14b` @ 29.5 tok/s) where multi-slot parallelism and KV prefix reuse were first validated before moving to `llama.cpp` for fine-grained MoE control.
 - **The "Builder + Strict Auditor" AI Workflow** — every optimization in this repo was validated by pairing a server-side coding agent (running live benchmarks) with a strict AI reviewer/architect (ChatGPT) that demanded real measurements and rejected any flag that didn't prove a real speed or stability gain.
+- **[r/LocalLLM](https://www.reddit.com/r/LocalLLM/) (`u/Status_Bed_3394` & `u/Objective_Pepper_217`)** — who challenged our `llama.cpp` numbers and pushed us to benchmark **RustingStrata v1.8.6**, unlocking **1.79×–2.54× faster prefill** and **73–91 tok/s decode** on the same 16 GB RTX A4000!
 - **[r/LocalLLaMA](https://www.reddit.com/r/LocalLLaMA/)** — community insights that inspired testing `kernel.numa_balancing=0`, `-ot per_layer_token_embd=CPU`, and sweeping `--moe-cache-cpu-share`.
 
 ---
